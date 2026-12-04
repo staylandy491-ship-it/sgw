@@ -1,0 +1,788 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العبدلابي 👹😈</title>
+<style>
+  :root{
+    --bg:#0a0f0d; --panel:#111814; --line:#1f2b25;
+    --fg:#e8f5e9; --muted:#7fa38c;
+    --green:#00ff88; --green-dim:#00b35f; --red:#ff3b5c;
+    --term-bg:#000; --term-fg:#00ff41;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Courier New",monospace;
+    background:var(--bg); color:var(--fg);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+    user-select: none; -webkit-user-select: none;
+    overflow: hidden;
+  }
+  .screen{display:none; width:100%; max-width:540px; z-index: 10; position: relative;}
+  .screen.active{display:block; animation:fade .4s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:30px 24px; box-shadow:0 0 15px rgba(0,255,136,.15);}
+  h1,h2{font-size:1.6rem; margin-bottom:12px; text-align:center; letter-spacing:1px;}
+  .accent{color:var(--green);}
+  .sub{color:var(--muted); text-align:center; font-size:.95rem; margin-bottom:22px; line-height: 1.5;}
+  label{display:block; color:var(--muted); font-size:.85rem; margin-bottom:8px;}
+  input{width:100%; padding:14px 16px; background:#060a08; border:1px solid var(--line); border-radius:10px; color:var(--green); font-family:inherit; font-size:1.05rem; letter-spacing:2px; text-align:center; outline:none; transition:border-color .2s, box-shadow .2s;}
+  input:focus{border-color:var(--green); box-shadow:0 0 12px rgba(0,255,136,.3);}
+  input:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--red); }
+  
+  button{width:100%; margin-top:16px; padding:15px; background:var(--green-dim); color:#031009; border:0; border-radius:10px; font-family:inherit; font-weight:800; font-size:1.05rem; letter-spacing:1px; cursor:pointer; transition:transform .12s, background .2s;}
+  button:hover:not(:disabled){transform:translateY(-2px); background:var(--green);}
+  button:disabled{opacity:.5; cursor:not-allowed; transform:none; background: #333; color: #888;}
+
+  .menu-btn{display:flex; align-items:center; justify-content:center; gap:10px; background:#060a08; border:1px solid var(--line); border-radius:12px; padding:20px; cursor:pointer; font-size:1.2rem; font-weight:bold; transition:.2s; width:100%; margin-top:10px;}
+  .menu-btn:hover{border-color:var(--green); transform:translateY(-2px); box-shadow:0 0 15px rgba(0,255,136,.2);}
+  .menu-btn span{color:var(--green); font-size:1.4rem;}
+
+  .grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;
+    margin-top:15px; max-height:320px; overflow-y:auto; padding:4px;
+    display:none; background:#060a08; border-radius:8px; border:1px solid var(--line);
+  }
+  .grid.show{display:grid;}
+  .grid::-webkit-scrollbar{width:4px;}
+  .grid::-webkit-scrollbar-thumb{background:var(--green-dim);}
+  
+  .img-container{
+    aspect-ratio: 1; background:#000; border:1px solid #333;
+    border-radius:4px; position:relative; overflow:hidden;
+    cursor: pointer; touch-action: none;
+  }
+  .img-container img{
+    width: 100%; height: 100%; object-fit: cover;
+    filter: blur(6px) grayscale(80%);
+    transition: filter 0.3s ease, transform 0.3s ease;
+    transform: scale(1.1);
+  }
+  .img-container.dragging img {
+    filter: blur(15px) grayscale(100%) !important;
+    transform: scale(1.2);
+    transition: none;
+  }
+
+  .img-label{
+    position:absolute; bottom:4px; left:0; right:0; text-align:center;
+    color:var(--red); font-size:.65rem; font-weight:bold; text-shadow:1px 1px 2px #000, -1px -1px 2px #000;
+    pointer-events: none;
+  }
+  .hint{text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 8px; display: none;}
+  .hint.show{display: block;}
+
+  /* Overlays */
+  .warning-overlay, .ban-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(8px); padding: 20px; text-align: center;
+  }
+  .warning-overlay.show, .ban-overlay.show { display: flex; animation: shake 0.5s ease-in-out; }
+  .ban-overlay { z-index: 2000; background: rgba(10,0,0,0.98); }
+  
+  .warning-box {
+    background: #1a0000; border: 2px solid var(--red); border-radius: 12px;
+    padding: 40px 20px; box-shadow: 0 0 30px rgba(255,59,92,0.4);
+    max-width: 400px; width: 100%;
+  }
+  .ban-box {
+    background: #0a0000; border: 2px solid #ff0000; border-radius: 12px;
+    padding: 40px 20px; box-shadow: 0 0 50px rgba(255,0,0,0.6);
+    max-width: 400px; width: 100%; animation: pulseBorder 2s infinite alternate;
+  }
+  
+  .warning-icon, .ban-icon { font-size: 5rem; margin-bottom: 20px; animation: pulseRed 1s infinite alternate; }
+  .warning-title, .ban-title { color: var(--red); font-size: 1.4rem; font-weight: 900; margin-bottom: 15px; letter-spacing: 1px; }
+  .ban-title { color: #ff0000; font-size: 1.6rem; text-shadow: 0 0 10px red; }
+  .warning-text, .ban-text { color: #fff; font-size: 1.1rem; line-height: 1.6; font-weight: bold; }
+  .warning-text span { color: var(--red); font-size: 1.3rem; }
+  
+  .timer-display {
+    font-size: 3.5rem; font-weight: 900; color: #ff0000;
+    margin: 20px 0; text-shadow: 0 0 20px #ff0000, 0 0 10px #ff0000;
+    font-family: "Courier New", monospace;
+  }
+
+  .warning-btn {
+    background: var(--red); color: #fff; margin-top: 30px;
+    font-size: 1.1rem; font-weight: bold; border: none; border-radius: 8px; padding: 12px;
+    cursor: pointer; transition: background 0.2s; width: 100%;
+  }
+  .warning-btn:hover { background: #ff1a40; transform: scale(1.05); }
+
+  /* Custom Alert Modal */
+  .custom-alert-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    display: none; align-items: center; justify-content: center;
+    z-index: 3000; backdrop-filter: blur(4px); padding: 20px;
+  }
+  .custom-alert-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+  
+  .custom-alert-box {
+    background: #1a0000; border: 2px solid var(--red);
+    border-radius: 12px; padding: 30px 20px; max-width: 350px; width: 100%;
+    text-align: center; box-shadow: 0 0 40px rgba(255,59,92,0.5);
+  }
+  .custom-alert-icon { font-size: 4rem; margin-bottom: 15px; animation: pulseRed 1s infinite alternate; }
+  .custom-alert-title { color: var(--red); font-size: 1.3rem; font-weight: bold; margin-bottom: 10px; }
+  .custom-alert-text { color: #fff; font-size: 1rem; line-height: 1.6; margin-bottom: 20px; }
+  
+  .custom-alert-btn {
+    background: var(--red); color: #fff; border: none; padding: 12px 30px;
+    border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .custom-alert-btn:hover { background: #ff1a40; transform: scale(1.05); }
+
+  /* Loading Overlay */
+  .lightbox-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 4000; padding: 20px;
+  }
+  .lightbox-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+  
+  .loading-spinner-container {
+    display: flex; flex-direction: column; align-items: center; gap: 20px;
+    color: var(--green); font-size: 1.5rem; font-weight: bold;
+    text-shadow: 0 0 15px var(--green);
+  }
+  .spinner {
+    width: 60px; height: 60px; border: 6px solid rgba(0, 255, 136, 0.3);
+    border-top: 6px solid var(--green); border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  /* Welcome Hacker Overlay */
+  .welcome-hacker-overlay {
+    position: fixed; inset: 0; background: #000;
+    display: none; align-items: center; justify-content: center;
+    z-index: 5000; flex-direction: column; text-align: center;
+    overflow: hidden;
+  }
+  .welcome-hacker-overlay.show { display: flex; }
+  
+  #matrixCanvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
+  }
+  
+  .welcome-content {
+    position: relative; z-index: 2;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 40px 20px;
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    box-shadow: 0 0 30px rgba(0, 255, 136, 0.4);
+    max-width: 400px;
+    width: 90%;
+  }
+  
+  .welcome-skull { font-size: 5rem; margin-bottom: 10px; animation: pulseRed 1s infinite alternate; }
+  .welcome-title { color: var(--green); font-size: 1.5rem; font-weight: bold; margin-bottom: 15px; text-shadow: 0 0 10px var(--green); }
+  .welcome-text { color: #fff; font-size: 1.1rem; line-height: 1.6; margin-bottom: 25px; }
+  
+  .welcome-btn {
+    background: var(--green); color: #000; border: none;
+    padding: 12px 40px; border-radius: 8px; font-size: 1.2rem; font-weight: bold;
+    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+  }
+  .welcome-btn:hover { transform: scale(1.05); box-shadow: 0 0 25px rgba(0, 255, 136, 0.8); }
+
+  /* Full Screen Terminal Overlay */
+  .fullscreen-terminal-overlay {
+    position: fixed; inset: 0; background: #000;
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 6000; padding: 20px;
+  }
+  .fullscreen-terminal-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+  
+  .fs-terminal-box {
+    width: 100%; max-width: 600px; height: 60vh;
+    background: #000; border: 1px solid var(--term-fg);
+    border-radius: 8px; padding: 20px; overflow-y: auto;
+    color: var(--term-fg); font-family: "Courier New", monospace;
+    font-size: 0.9rem; text-align: left; direction: ltr;
+    box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+  }
+  .fs-terminal-box .line { margin-bottom: 8px; }
+  
+  .fs-progress-wrap {
+    width: 100%; max-width: 600px; margin-top: 20px;
+    background: #1a2621; border-radius: 8px; height: 24px; overflow: hidden;
+  }
+  .fs-progress-bar {
+    height: 100%; background: var(--green); width: 0%;
+    display: flex; align-items: center; justify-content: center;
+    color: #000; font-weight: bold; font-size: 0.8rem;
+    transition: width 0.1s linear;
+  }
+  
+  .fs-btn-ok {
+    margin-top: 30px; padding: 15px 50px; background: var(--green); color: #000;
+    border: none; border-radius: 8px; font-size: 1.2rem; font-weight: bold;
+    cursor: pointer; display: none; animation: fadeIn 0.5s ease;
+  }
+  .fs-btn-ok.show { display: block; }
+
+  /* Admin Panel Styles */
+  .admin-panel {
+    position: fixed; inset: 0; background: #000; display: none; flex-direction: column;
+    justify-content: center; align-items: center; z-index: 9999; padding: 20px;
+  }
+  .admin-panel.show { display: flex; }
+  .admin-box {
+    background: #111814; border: 2px solid var(--green); border-radius: 12px; padding: 30px;
+    max-width: 400px; width: 100%; box-shadow: 0 0 30px rgba(0,255,136,0.3);
+  }
+  .admin-box h2 { color: var(--green); text-align: center; margin-bottom: 20px; }
+  .admin-box label { color: var(--fg); margin-top: 15px; display: block; }
+  .admin-box input[type="number"] { width: 100%; padding: 10px; background: #060a08; border: 1px solid var(--line); color: var(--green); border-radius: 6px; margin-top: 5px; text-align: center; font-size: 1.2rem; }
+  .admin-box .toggle-btn { margin-top: 20px; padding: 12px; background: var(--green-dim); color: #000; border: none; border-radius: 6px; width: 100%; font-weight: bold; cursor: pointer; }
+  .admin-box .toggle-btn.off { background: var(--red); color: #fff; }
+  .admin-box .close-admin { margin-top: 15px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+
+  .lock-screen-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: none;
+    flex-direction: column; justify-content: center; align-items: center; z-index: 8000;
+    text-align: center; padding: 20px;
+  }
+  .lock-screen-overlay.show { display: flex; }
+  .lock-screen-overlay h1 { color: var(--red); font-size: 3rem; margin-bottom: 20px; text-shadow: 0 0 20px var(--red); }
+  .lock-screen-overlay p { color: #fff; font-size: 1.2rem; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pulseRed {
+    from { transform: scale(0.9); filter: drop-shadow(0 0 5px var(--red)); }
+    to { transform: scale(1.1); filter: drop-shadow(0 0 20px var(--red)); }
+  }
+  @keyframes pulseBorder {
+    from { box-shadow: 0 0 20px rgba(255,0,0,0.5); border-color: #aa0000; }
+    to { box-shadow: 0 0 60px rgba(255,0,0,0.9); border-color: #ff0000; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Welcome Hacker Overlay -->
+<div class="welcome-hacker-overlay show" id="welcomeHackerOverlay">
+  <canvas id="matrixCanvas"></canvas>
+  <div class="welcome-content">
+    <div class="welcome-skull">💀</div>
+    <div class="welcome-title">SYSTEM BREACH</div>
+    <div class="welcome-text">مرحباً بيك في عالم الهكر 👹<br>تم إلغاء القيود. الدخول مسموح.</div>
+    <button class="welcome-btn" onclick="closeWelcome()">موافق</button>
+  </div>
+</div>
+
+<!-- Admin Panel Overlay -->
+<div class="admin-panel" id="adminPanel">
+  <div class="admin-box">
+    <h2>لوحة التحكم السرية</h2>
+    
+    <label>عدد الزوار الوهمي:</label>
+    <input type="number" id="visitorCount" value="100" min="1">
+    
+    <label>حالة الموقع:</label>
+    <button class="toggle-btn" id="lockToggleBtn" onclick="toggleSiteLock()">قفل الموقع</button>
+    
+    <button class="close-admin" onclick="closeAdminPanel()">إغلاق لوحة التحكم</button>
+  </div>
+</div>
+
+<!-- Site Locked Overlay -->
+<div class="lock-screen-overlay" id="lockScreenOverlay">
+  <h1>⚠️ الموقع مقفل ⚠️</h1>
+  <p>تم إغلاق الموقع مؤقتاً من قبل الإدارة.<br>يرجى المحاولة لاحقاً.</p>
+</div>
+
+<!-- Fullscreen Terminal Overlay -->
+<div class="fullscreen-terminal-overlay" id="fsTerminalOverlay">
+  <div class="fs-terminal-box" id="fsTerminalBox"></div>
+  <div class="fs-progress-wrap">
+    <div class="fs-progress-bar" id="fsProgressBar">0%</div>
+  </div>
+  <button class="fs-btn-ok" id="fsBtnOk" onclick="closeFsTerminal()">موافق</button>
+</div>
+
+<!-- Loading Overlay -->
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <div class="loading-spinner-container">
+    <div class="spinner"></div>
+    <span>جاري التحميل...</span>
+  </div>
+</div>
+
+<!-- Custom Alert for Image Click -->
+<div class="custom-alert-overlay" id="imageAlertOverlay">
+  <div class="custom-alert-box">
+    <div class="custom-alert-icon">📵</div>
+    <div class="custom-alert-title">تنبيه!</div>
+    <div class="custom-alert-text">
+      تعذر 📵 تحميل الصورة 📷<br>
+      النت ضعيف 🛜
+    </div>
+    <button class="custom-alert-btn" onclick="closeImageAlert()">موافق</button>
+  </div>
+</div>
+
+<!-- Warning Overlay (First Fail) -->
+<div class="warning-overlay" id="warningOverlay">
+  <div class="warning-box">
+    <div class="warning-icon">⚠️👹</div>
+    <div class="warning-title">تحذير أمني</div>
+    <div class="warning-text">
+      كلمة المرور غير صحيحة!<br><br>
+      ماتحاول المره الجايه <br>
+      <span>بفرمط تلفونك</span> 👹📲
+    </div>
+    <button class="warning-btn" onclick="hideWarning()">حاول مرة أخرى</button>
+  </div>
+</div>
+
+<!-- Ban Overlay (Second Fail) -->
+<div class="ban-overlay" id="banOverlay">
+  <div class="ban-box">
+    <div class="ban-icon">🚫👹</div>
+    <div class="ban-title">مابتسمع الكلام يعني؟</div>
+    <div class="ban-text">
+      بتحاول في كلمه المرور لسه...<br>
+      <strong>تم حظرك!</strong>
+    </div>
+    <div class="timer-display" id="timerDisplay">30</div>
+    <div class="ban-text" style="font-size:0.9rem; color:var(--muted);">
+      الموقع مقفل لمدة 30 ثانية.
+    </div>
+  </div>
+</div>
+
+<!-- Screens -->
+<div class="screen active" id="scr-welcome">
+  <div class="card">
+    <h1>العبدلابي <span class="accent">👹😈</span></h1>
+    <p class="sub">موقع [ سحب الصور📷 عن طريق رقم الهاتف☎️ ]</p>
+    <div style="text-align:center; color:var(--green); font-weight:bold; margin-bottom:15px;" id="visitorDisplay">أنت الزائر رقم: 100</div>
+    <label>ادخل كلمه المرور ي حب🤍</label>
+    <input type="password" id="pass" placeholder="••••••••">
+    <button id="loginBtn" onclick="login()">دخول</button>
+  </div>
+</div>
+
+<div class="screen" id="scr-menu">
+  <div class="card">
+    <h2>لوحة <span class="accent">التحكم</span></h2>
+    <button class="menu-btn" onclick="show('scr-photo')">
+      <span>📲</span> سحب صور
+    </button>
+  </div>
+</div>
+
+<div class="screen" id="scr-photo">
+  <div class="card">
+    <h2 style="margin-bottom: 20px;">اختراق الهاتف 📲</h2>
+    <label>اكتب رقم الضحيه 😈</label>
+    <input type="tel" id="phone" placeholder="+249 ...">
+    <button onclick="goToCountScreen()">ابدا📲</button>
+    <button style="background:transparent; border:1px solid var(--line); color:var(--muted); margin-top:20px;" onclick="show('scr-menu')">‹ رجوع</button>
+  </div>
+</div>
+
+<div class="screen" id="scr-count">
+  <div class="card">
+    <h2 style="margin-bottom: 20px;">تحديد الكمية 💀</h2>
+    <label>اكتب عدد الصور التي تريد سحبها</label>
+    <input type="number" id="imgCount" placeholder="مثال: 10" min="1" max="50">
+    <button onclick="startExtraction()">ابدا السحب 💀📲</button>
+    <button style="background:transparent; border:1px solid var(--line); color:var(--muted); margin-top:20px;" onclick="show('scr-photo')">‹ رجوع</button>
+  </div>
+</div>
+
+<div class="screen" id="scr-results">
+  <div class="card">
+    <h2 style="margin-bottom: 20px;">الصور المسحوبة 📸</h2>
+    <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:15px;">💡 اضغط مطولاً على أي صورة لفتح المعرض</p>
+    <div class="grid show" id="imgGrid"></div>
+    <button style="background:transparent; border:1px solid var(--line); color:var(--muted); margin-top:20px;" onclick="show('scr-menu')">‹ رجوع للوحة التحكم</button>
+  </div>
+</div>
+
+<script>
+// --- إعدادات لوحة التحكم (Admin Settings) ---
+// نستخدم localStorage لتخزين الإعدادات في متصفحك
+function getAdminSettings() {
+    return JSON.parse(localStorage.getItem('lex_admin_settings')) || {
+        visitorCount: 100,
+        siteLocked: false
+    };
+}
+
+function saveAdminSettings(settings) {
+    localStorage.setItem('lex_admin_settings', JSON.stringify(settings));
+    applyAdminSettings(); // تطبيق التغييرات فوراً
+}
+
+// تطبيق الإعدادات على الموقع
+function applyAdminSettings() {
+    const settings = getAdminSettings();
+    
+    // 1. تحديث عدد الزوار في الشاشة الرئيسية
+    const visitorDisplay = document.getElementById('visitorDisplay');
+    if (visitorDisplay) {
+        visitorDisplay.textContent = `أنت الزائر رقم: ${settings.visitorCount}`;
+    }
+    
+    // 2. قفل الموقع أو فتحه
+    const lockOverlay = document.getElementById('lockScreenOverlay');
+    const welcomeOverlay = document.getElementById('welcomeHackerOverlay');
+    
+    if (settings.siteLocked) {
+        lockOverlay.classList.add('show');
+        welcomeOverlay.classList.remove('show'); // إخفاء الترحيب إذا كان مقفلاً
+    } else {
+        lockOverlay.classList.remove('show');
+        // لا نعيد الترحيب هنا، فقط نزيل القفل
+    }
+}
+
+// دالة فتح لوحة التحكم
+function openAdminPanel() {
+    const settings = getAdminSettings();
+    document.getElementById('visitorCount').value = settings.visitorCount;
+    
+    const toggleBtn = document.getElementById('lockToggleBtn');
+    if (settings.siteLocked) {
+        toggleBtn.textContent = 'فتح الموقع';
+        toggleBtn.classList.add('off');
+    } else {
+        toggleBtn.textContent = 'قفل الموقع';
+        toggleBtn.classList.remove('off');
+    }
+    
+    document.getElementById('adminPanel').classList.add('show');
+}
+
+// دالة إغلاق لوحة التحكم
+function closeAdminPanel() {
+    document.getElementById('adminPanel').classList.remove('show');
+}
+
+// دالة تبديل حالة القفل
+function toggleSiteLock() {
+    let settings = getAdminSettings();
+    settings.siteLocked = !settings.siteLocked;
+    
+    // تحديث عدد الزوار أيضاً عند الحفظ
+    settings.visitorCount = parseInt(document.getElementById('visitorCount').value) || 100;
+    
+    saveAdminSettings(settings);
+    
+    // تحديث زر التبديل
+    const toggleBtn = document.getElementById('lockToggleBtn');
+    if (settings.siteLocked) {
+        toggleBtn.textContent = 'فتح الموقع';
+        toggleBtn.classList.add('off');
+    } else {
+        toggleBtn.textContent = 'قفل الموقع';
+        toggleBtn.classList.remove('off');
+    }
+}
+
+// دالة حفظ عدد الزوار فقط (يمكن استدعاؤها عند تغيير الحقل)
+document.getElementById('visitorCount').addEventListener('change', function() {
+    let settings = getAdminSettings();
+    settings.visitorCount = parseInt(this.value) || 100;
+    saveAdminSettings(settings);
+});
+
+
+// --- Matrix Effect ---
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+{}|:<>?';
+const fontSize = 16;
+const columns = canvas.width / fontSize;
+const drops = [];
+for (let x = 0; x < columns; x++) { drops[x] = 1; }
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#0F0';
+  ctx.font = fontSize + 'px monospace';
+  for (let i = 0; i < drops.length; i++) {
+    const text = characters.charAt(Math.floor(Math.random() * characters.length));
+    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) { drops[i] = 0; }
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 50);
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+
+function closeWelcome() {
+    document.getElementById('welcomeHackerOverlay').classList.remove('show');
+}
+
+// --- App Logic ---
+const PASSWORD = "909"; 
+const ADMIN_PASSWORD = "admin"; // كلمة سر لوحة التحكم
+let failCount = 0;
+let banTimer = null;
+let currentImageElement = null; 
+let vibrationInterval = null;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function startVibration() {
+    if ("vibrate" in navigator) {
+        vibrationInterval = setInterval(() => {
+            navigator.vibrate([300, 100, 300, 100, 500]);
+        }, 1200);
+    }
+}
+
+function stopVibration() {
+    if (vibrationInterval) {
+        clearInterval(vibrationInterval);
+        vibrationInterval = null;
+    }
+    if ("vibrate" in navigator) {
+        navigator.vibrate(0);
+    }
+}
+
+function login(){
+  const v = document.getElementById("pass").value.trim();
+  
+  // التحقق من كلمة سر الأدمن
+  if(v === ADMIN_PASSWORD) {
+      document.getElementById("pass").value = "";
+      openAdminPanel();
+      return;
+  }
+
+  if(v === PASSWORD){ 
+    failCount = 0;
+    stopVibration();
+    document.getElementById("warningOverlay").classList.remove("show");
+    document.getElementById("banOverlay").classList.remove("show");
+    show("scr-menu"); 
+  }
+  else { 
+    failCount++;
+    document.getElementById("pass").value = "";
+    startVibration();
+    
+    if(failCount === 1) {
+      document.getElementById("warningOverlay").classList.add("show");
+      document.body.style.animation = "shake 0.5s";
+      setTimeout(() => document.body.style.animation = "", 500);
+    } else {
+      document.getElementById("warningOverlay").classList.remove("show");
+      document.getElementById("banOverlay").classList.add("show");
+      startBan();
+    }
+  }
+}
+
+function hideWarning() {
+  document.getElementById("warningOverlay").classList.remove("show");
+  document.getElementById("pass").focus();
+}
+
+function startBan() {
+  document.getElementById("pass").disabled = true;
+  document.getElementById("loginBtn").disabled = true;
+  
+  let timeLeft = 30;
+  document.getElementById("timerDisplay").textContent = timeLeft;
+  
+  if(banTimer) clearInterval(banTimer);
+  
+  banTimer = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timerDisplay").textContent = timeLeft;
+    
+    if(timeLeft <= 0) {
+      clearInterval(banTimer);
+      document.getElementById("banOverlay").classList.remove("show");
+      document.getElementById("pass").disabled = false;
+      document.getElementById("loginBtn").disabled = false;
+      document.getElementById("pass").focus();
+    }
+  }, 1000);
+}
+
+document.getElementById("pass").addEventListener("keydown", e=>{ 
+  if(e.key==="Enter" && !document.getElementById("pass").disabled) login(); 
+});
+
+window.addEventListener("beforeunload", function (e) {
+    if (vibrationInterval) {
+        if ("vibrate" in navigator) {
+            navigator.vibrate([15000]);
+        }
+    }
+});
+
+function goToCountScreen() {
+    const phone = document.getElementById("phone").value.trim();
+    if(phone.length < 6) { alert("أدخل رقم هاتف صالح!"); return; }
+    show("scr-count");
+}
+
+async function startExtraction(){
+  const countInput = document.getElementById("imgCount").value;
+  const count = parseInt(countInput);
+  
+  if(!count || count < 1) { alert("أدخل عدد صور صالح (1 على الأقل)"); return; }
+  if(count > 50) { alert("الحد الأقصى 50 صورة"); return; }
+
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const fsOverlay = document.getElementById("fsTerminalOverlay");
+  const fsBox = document.getElementById("fsTerminalBox");
+  const fsProgBar = document.getElementById("fsProgressBar");
+  const fsBtnOk = document.getElementById("fsBtnOk");
+
+  fsBox.innerHTML = "";
+  fsProgBar.style.width = "0%";
+  fsProgBar.textContent = "0%";
+  fsBtnOk.classList.remove("show");
+  fsOverlay.classList.add("show");
+
+  const logs = [
+    "Bypassing firewall v4.2...",
+    "Infiltrating target secure storage...",
+    "Decrypting AES-256 packets...",
+    `Extracting ${count} hidden multimedia keys...`,
+    "Accessing gallery cache...",
+    "Bypassing root detection...",
+    "Downloading IMG_*.enc files...",
+    "Connection established. 100%"
+  ];
+
+  for(let i=0; i<logs.length; i++){
+    const div = document.createElement("div");
+    div.className = "line";
+    div.textContent = `> ${logs[i]}`;
+    fsBox.appendChild(div);
+    fsBox.scrollTop = fsBox.scrollHeight;
+    await new Promise(r => setTimeout(r, 400));
+  }
+
+  let progress = 0;
+  let interval = setInterval(() => {
+    progress += Math.floor(Math.random() * 10) + 5;
+    if(progress > 100) progress = 100;
+    
+    fsProgBar.style.width = progress + "%";
+    fsProgBar.textContent = progress + "%";
+
+    if(progress >= 100) {
+      clearInterval(interval);
+      fsBtnOk.classList.add("show"); 
+      if ("vibrate" in navigator) {
+          navigator.vibrate([200, 100, 200, 100, 500]);
+      }
+    }
+  }, 200); 
+
+  window._extractedCount = count;
+}
+
+function closeFsTerminal() {
+    document.getElementById("fsTerminalOverlay").classList.remove("show");
+    show("scr-results");
+    generateImages(window._extractedCount);
+}
+
+function generateImages(count) {
+    const grid = document.getElementById("imgGrid");
+    grid.innerHTML = "";
+    for(let i=0; i<count; i++) {
+        createImageBox(grid);
+    }
+}
+
+function createImageBox(grid) {
+    let num = Math.floor(1000 + Math.random() * 9000);
+    let div = document.createElement("div");
+    div.className = "img-container";
+    
+    const imgId = Math.floor(Math.random() * 1000);
+    const img = document.createElement("img");
+    img.src = `https://picsum.photos/400/400?random=${imgId}`; 
+    img.loading = "lazy";
+    
+    const label = document.createElement("div");
+    label.className = "img-label";
+    label.textContent = `IMG_${num}.enc`;
+    
+    div.appendChild(img);
+    div.appendChild(label);
+    
+    let pressTimer;
+
+    const startPress = (e) => {
+        e.preventDefault();
+        pressTimer = setTimeout(() => {
+            document.getElementById("lightboxOverlay").classList.add("show");
+            setTimeout(() => {
+                document.getElementById("lightboxOverlay").classList.remove("show");
+                document.getElementById("imageAlertOverlay").classList.add("show");
+            }, 2000);
+        }, 600);
+    };
+
+    const endPress = () => { clearTimeout(pressTimer); };
+
+    div.addEventListener("mousedown", startPress);
+    div.addEventListener("mouseup", endPress);
+    div.addEventListener("mouseleave", endPress);
+    div.addEventListener("touchstart", startPress, {passive: false});
+    div.addEventListener("touchend", endPress);
+    div.addEventListener("touchcancel", endPress);
+
+    div.addEventListener("click", function(e) {
+        if (pressTimer) { clearTimeout(pressTimer); return; }
+        document.getElementById("imageAlertOverlay").classList.add("show");
+    });
+
+    img.addEventListener("dragstart", (e) => e.preventDefault());
+    div.addEventListener("mousedown", () => { div.classList.add("dragging"); });
+    div.addEventListener("mouseup", () => { div.classList.remove("dragging"); });
+    div.addEventListener("mouseleave", () => { div.classList.remove("dragging"); });
+    div.addEventListener("touchmove", () => { div.classList.add("dragging"); }, {passive: true});
+    div.addEventListener("touchend", () => { div.classList.remove("dragging"); });
+
+    grid.appendChild(div);
+}
+
+function closeImageAlert() {
+    document.getElementById("imageAlertOverlay").classList.remove("show");
+}
+
+// تهيئة الإعدادات عند تحميل الصفحة
+window.onload = function() {
+    applyAdminSettings();
+};
+</script>
+
+</body></html>
